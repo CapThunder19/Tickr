@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "board": "tsx scripts/board.ts"
+    "board": "tsx scripts/board.ts",
+    "keeper": "tsx scripts/keeper.ts"
   },
   "dependencies": {
     "@anchor-lang/core": "^1.2.2",
