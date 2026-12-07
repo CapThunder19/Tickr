@@ -72,8 +72,11 @@ Resolution is signed by the keeper key, since that is how pm-AMM markets resolve
 
 ## Features
 
-- **League:** the Phoenix leaderboard by 24h, 7d or 30d PnL, with each trader's live YES price.
-- **Trader pages:** equity, PnL across periods, a 30-day PnL chart, market terms, settled history and the trader's own stake.
+Tickr plays like an arcade game on top of real trading data.
+
+- **Arena:** the Phoenix leaderboard by 24h, 7d or 30d PnL as a podium and a roster of player cards. Each card shows a pixel avatar generated from the wallet, a rarity tier from lifetime PnL (Common, Rare, Epic, Legendary), a level from account size, stat bars and a live Back/Fade meter.
+- **Weekly Championship:** one pm-AMM group market with a leg per player. Exactly one leg wins: the player whose PnL grows the most over the week. Each leg name carries the player's wallet and opening PnL on chain, like single markets.
+- **Player pages:** equity, PnL across periods, a 30-day PnL chart, green-day streak, round rules, a W/L match history and the trader's own stake ("skin in the game").
 - **Back / Fade:** buy and sell outcome tokens with any Solana wallet (Phantom, Solflare, Backpack) via Wallet Standard. Quotes mirror the on-chain math, fee included.
 - **Blinks:** every trader has a Solana Action at `/t/<wallet>`, so a link posted on X unfurls into Back and Fade buttons for that trader's current market.
 - **Keeper:** a CLI that opens markets, settles them and writes receipts. It can run on a loop.
@@ -89,12 +92,15 @@ src/
     api/traders                      top traders from the Phoenix leaderboard
     api/trader/[pubkey]              one trader + daily PnL history
     api/markets                      Tickr markets read from the pm-AMM program
+    api/league                       current and past weekly championships
     api/actions/trader/[pubkey]      Solana Action (Blink) for a trader
     actions.json                     Blink URL mapping
   components/                        trade panel, PnL chart, wallet providers
   lib/
     phoenix.ts                       Phoenix API client with an in-memory leaderboard cache
     markets.ts                       market naming, decoding and listing
+    league.ts                        weekly championship group markets
+    game.ts                          tiers, levels, stats and pixel avatars
     curve.ts                         off-chain pm-AMM pricing and swap quotes
     config.ts                        cluster, program and mint configuration
 scripts/
@@ -135,6 +141,7 @@ Open http://localhost:3000.
 pnpm keeper init                               # create a keeper key (devnet: also claims mock USDC)
 pnpm keeper status                             # balances and open markets
 pnpm keeper open --count 5 --hours 24 --seed 25
+pnpm keeper league --size 8 --days 7 --seed 10  # open the weekly championship
 pnpm keeper resolve                            # settle every expired market
 pnpm keeper run --every 10                     # settle and reopen on a loop
 pnpm board week                                # top traders and current markets
@@ -144,7 +151,6 @@ On devnet the keeper needs a little SOL for rent and fees (about 0.05 SOL per ma
 
 ## Roadmap
 
-- **Weekly league market.** One multi-outcome pm-AMM group market on who finishes the week at the top of the league, so liquidity concentrates in a single deep market.
 - **Opt-in trader profiles.** Traders claim their ticker by signing with their Phoenix wallet, lock a self-stake and earn a share of the creator fees on their market.
 - **Copy and hedge.** Follow a trader through Phoenix's delegated trading authority and hedge the position with NO on their market in one step.
 - **Trustless settlement.** Recompute PnL from Phoenix fill and funding events and resolve through an on-chain verifier instead of a keeper key.
