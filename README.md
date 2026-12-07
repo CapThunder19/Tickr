@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://tickr-beta.vercel.app"><img src="docs/banner.jpg" alt="Tickr — bet on traders" width="100%"></a>
+<a href="https://www.youtube.com/watch?v=LwUOVWbXjVw"><img src="docs/banner.jpg" alt="Tickr demo video" width="100%"></a>
 
 # Tickr
 
@@ -10,11 +10,12 @@ Prediction markets on real perpetuals traders. Back them if you believe, fade th
 Their on-chain PnL decides who wins.
 
 [![Live demo](https://img.shields.io/badge/demo-tickr--beta.vercel.app-3dff9a?style=for-the-badge&labelColor=0b0a1a)](https://tickr-beta.vercel.app)
+[![Watch the demo](https://img.shields.io/badge/▶%20watch-demo%20video-ff4f8b?style=for-the-badge&logo=youtube&logoColor=white&labelColor=0b0a1a)](https://www.youtube.com/watch?v=LwUOVWbXjVw)
 [![Solana](https://img.shields.io/badge/Solana-devnet-b26bff?style=for-the-badge&logo=solana&logoColor=white&labelColor=0b0a1a)](https://solana.com)
 [![pm-AMM](https://img.shields.io/badge/priced%20by-pm--AMM-3fd8ff?style=for-the-badge&labelColor=0b0a1a)](https://predict-pm-amm.dev)
 [![License: MIT](https://img.shields.io/badge/license-MIT-ffcf3f?style=for-the-badge&labelColor=0b0a1a)](LICENSE)
 
-[Live demo](https://tickr-beta.vercel.app) · [How it works](#how-it-works) · [Why the pm-AMM](#why-the-pm-amm) · [Run it locally](#getting-started)
+[Live demo](https://tickr-beta.vercel.app) · [Demo video](https://www.youtube.com/watch?v=LwUOVWbXjVw) · [How it works](#how-it-works) · [Why the pm-AMM](#why-the-pm-amm) · [Run it locally](#getting-started)
 
 </div>
 
