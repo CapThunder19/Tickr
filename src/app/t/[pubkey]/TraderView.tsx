@@ -67,7 +67,7 @@ export default function TraderView() {
         </div>
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="pixel text-5xl">{ticker(pubkey)}</h1>
+            <h1 className="tick text-5xl">{ticker(pubkey)}</h1>
             {t && <TierBadge trader={t} />}
             {t && <span className="pixel text-sm text-dim">LVL {levelOf(t)}</span>}
           </div>

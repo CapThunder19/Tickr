@@ -74,7 +74,7 @@ export default function PlayerCard({
         <PixelAvatar pubkey={trader.pubkey} size={52} ring={tier.color} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between">
-            <span className="pixel text-xl">{ticker(trader.pubkey)}</span>
+            <span className="tick text-xl">{ticker(trader.pubkey)}</span>
             <span className="pixel text-sm text-dim">#{rank}</span>
           </div>
           <div className="mt-1 flex items-center gap-2">

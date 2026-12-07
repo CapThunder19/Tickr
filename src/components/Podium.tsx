@@ -22,7 +22,7 @@ export default function Podium({ traders, period }: { traders: Trader[]; period:
             <div className="transition-transform group-hover:-translate-y-1">
               <PixelAvatar pubkey={t.pubkey} size={i === 0 ? 84 : 64} ring={TIERS[tierOf(t)].color} />
             </div>
-            <span className="pixel mt-2 text-lg sm:text-xl">{ticker(t.pubkey)}</span>
+            <span className="tick mt-2 text-lg sm:text-xl">{ticker(t.pubkey)}</span>
             <span className="pixel text-[11px] text-dim">LVL {levelOf(t)}</span>
             <span className={`num mt-1 text-sm font-semibold ${pnl >= 0 ? "text-up" : "text-down"}`}>
               {signedUsd(pnl)}

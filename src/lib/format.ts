@@ -4,11 +4,12 @@ export const ticker = (pubkey: string) => `$${pubkey.slice(0, 4).toUpperCase()}`
 export const shortKey = (pubkey: string) => `${pubkey.slice(0, 4)}…${pubkey.slice(-4)}`;
 
 export function usd(n: number, compact = false) {
+  const short = compact && Math.abs(n) >= 10_000;
   return n.toLocaleString("en-US", {
     style: "currency",
     currency: "USD",
-    notation: compact && Math.abs(n) >= 10_000 ? "compact" : "standard",
-    maximumFractionDigits: compact ? 1 : 0,
+    notation: short ? "compact" : "standard",
+    maximumFractionDigits: short ? 1 : 0,
   });
 }
 

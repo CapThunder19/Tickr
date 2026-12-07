@@ -27,7 +27,7 @@ export default function Championship({ traders }: { traders: Map<string, Trader>
         </p>
         {champ && (
           <p className="text-sm text-dim">
-            Last champion: <span className="pixel text-gold">{ticker(champ.trader)}</span>
+            Last champion: <span className="tick text-gold">{ticker(champ.trader)}</span>
           </p>
         )}
       </div>
@@ -68,7 +68,7 @@ export default function Championship({ traders }: { traders: Map<string, Trader>
                   <PixelAvatar pubkey={l.trader} size={34} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between">
-                      <span className="pixel">{ticker(l.trader)}</span>
+                      <span className="tick">{ticker(l.trader)}</span>
                       {gain !== null && (
                         <span className={`num text-xs ${gain >= 0 ? "text-up" : "text-down"}`}>
                           {signedUsd(gain)} this week
