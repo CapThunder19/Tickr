@@ -183,7 +183,7 @@ export default function TradePanel({
                 <button
                   key={p}
                   onClick={() => setAmount(String(p))}
-                  className={`pixel rounded-md border px-2.5 py-1 text-xs ${
+                  className={`tick rounded-md border px-2.5 py-1 text-xs ${
                     amount === String(p) ? "border-violet text-violet" : "border-line text-dim hover:text-fg"
                   }`}
                 >
