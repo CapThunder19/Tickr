@@ -133,8 +133,8 @@ export default function TradePanel({
 
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="pixel text-xs uppercase text-dim">{question}</p>
-          <p className="pixel mt-1 text-3xl">
+          <p className="text-xs font-semibold uppercase tracking-wide text-dim">{question}</p>
+          <p className="tick mt-1 text-3xl">
             {winner ? (
               <span className={winner === "yes" ? "text-up glow-up" : "text-down"}>
                 {winner === "yes" ? "YES WON" : "NO WON"}
@@ -266,7 +266,7 @@ function SideButton(props: { active: boolean; onClick: () => void; tone: "up" | 
   return (
     <button
       onClick={props.onClick}
-      className={`pixel h-12 rounded-xl border-2 text-sm uppercase transition-colors ${props.active ? on : "border-line text-dim hover:text-fg"}`}
+      className={`tick h-12 rounded-xl border-2 text-sm uppercase transition-colors ${props.active ? on : "border-line text-dim hover:text-fg"}`}
     >
       {props.children}
     </button>

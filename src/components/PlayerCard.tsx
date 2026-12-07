@@ -37,9 +37,9 @@ export function HypeMeter({ market }: { market?: TickrMarket }) {
   return (
     <div className="space-y-1">
       <div className="flex justify-between text-[11px]">
-        <span className="pixel text-up">BACK {cents(p)}</span>
+        <span className="tick text-up">BACK {cents(p)}</span>
         <span className="num text-dim">{timeLeft(market.endTs)}</span>
-        <span className="pixel text-down">FADE {cents(1 - p)}</span>
+        <span className="tick text-down">FADE {cents(1 - p)}</span>
       </div>
       <div className="flex h-2.5 overflow-hidden rounded-sm bg-bg">
         <div className="h-full bg-up" style={{ width: `${p * 100}%` }} />

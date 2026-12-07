@@ -82,7 +82,7 @@ export default function Championship({ traders }: { traders: Map<string, Trader>
                       />
                     </div>
                   </div>
-                  <span className="pixel w-12 text-right text-gold">{pct(chance)}</span>
+                  <span className="tick w-12 text-right text-gold">{pct(chance)}</span>
                 </button>
               </li>
             );
@@ -105,7 +105,7 @@ export default function Championship({ traders }: { traders: Map<string, Trader>
             onTraded={reload}
           />
         ) : (
-          <div className="card grid h-full min-h-48 place-items-center border-dashed p-6 text-center">
+          <div className="card grid min-h-48 place-items-center border-dashed p-6 text-center lg:sticky lg:top-24">
             <p className="pixel text-dim">
               ◀ Pick a player
               <br />

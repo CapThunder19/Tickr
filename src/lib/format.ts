@@ -13,7 +13,10 @@ export function usd(n: number, compact = false) {
   });
 }
 
-export const signedUsd = (n: number, compact = true) => (n > 0 ? "+" : "") + usd(n, compact);
+export function signedUsd(n: number, compact = true) {
+  if (Math.abs(n) < 0.5) return "$0";
+  return (n > 0 ? "+" : "") + usd(n, compact);
+}
 
 export const pct = (p: number, digits = 0) => `${(p * 100).toFixed(digits)}%`;
 
