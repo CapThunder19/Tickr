@@ -4,6 +4,8 @@
 
 Tickr is a prediction market on the performance of real perpetuals traders. Each market asks one question about one trader on [Phoenix](https://phoenix.trade): *will they be in profit when the market closes?* You back the traders you believe in and fade the ones you don't. Markets are priced by the [pm-AMM](https://predict-pm-amm.dev) and settled from Phoenix's published PnL.
 
+**Live demo:** [tickr-beta.vercel.app](https://tickr-beta.vercel.app) (Solana devnet)
+
 Built for the Solana Foundation *Perps and Prediction Markets* hackathon (December 2026).
 
 ---
