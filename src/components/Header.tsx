@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { Suspense } from "react";
 import dynamic from "next/dynamic";
+import { usePathname } from "next/navigation";
 import { CLUSTER } from "@/lib/config";
 
 // The wallet button reads window on mount; rendering it on the server causes a
@@ -11,31 +13,52 @@ const WalletButton = dynamic(
   { ssr: false },
 );
 
+const NAV = [
+  { href: "/", label: "Arena" },
+  { href: "/how-it-works", label: "How to play" },
+];
+
 export default function Header() {
   return (
-    <header className="border-b border-line">
+    <header className="sticky top-0 z-20 border-b border-line bg-bg/80 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
-        <Link href="/" className="flex items-center gap-2">
-          <span className="grid h-7 w-7 place-items-center rounded-md bg-up text-sm font-bold text-black">
+        <Link href="/" className="flex items-center gap-2.5">
+          <span className="pixel grid h-8 w-8 place-items-center rounded-lg bg-up text-lg text-bg shadow-[0_0_20px_-4px_var(--color-up)]">
             T
           </span>
-          <span className="text-lg font-semibold tracking-tight">Tickr</span>
+          <span className="pixel text-2xl tracking-wide">TICKR</span>
           {CLUSTER === "devnet" && (
-            <span className="rounded border border-line px-1.5 py-0.5 font-mono text-[10px] uppercase text-dim">
+            <span className="pixel rounded border border-violet/60 px-1.5 text-[10px] uppercase text-violet">
               devnet
             </span>
           )}
         </Link>
-        <nav className="flex items-center gap-6 text-sm text-dim">
-          <Link href="/" className="hover:text-fg">
-            League
-          </Link>
-          <Link href="/how-it-works" className="hover:text-fg">
-            How it works
-          </Link>
+        <nav className="flex items-center gap-1 sm:gap-4">
+          <Suspense fallback={null}>
+            <NavLinks />
+          </Suspense>
           <WalletButton />
         </nav>
       </div>
     </header>
+  );
+}
+
+function NavLinks() {
+  const path = usePathname();
+  return (
+    <>
+      {NAV.map((n) => (
+        <Link
+          key={n.href}
+          href={n.href}
+          className={`pixel hidden rounded-md px-2 py-1 text-sm uppercase sm:block ${
+            path === n.href ? "text-up" : "text-dim hover:text-fg"
+          }`}
+        >
+          {n.label}
+        </Link>
+      ))}
+    </>
   );
 }

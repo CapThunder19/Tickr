@@ -7,17 +7,39 @@ import { useAnchorWallet, useConnection } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { PmAmmClient, type MarketAccount, type SwapDirection } from "@pm-amm/sdk";
 import { COLLATERAL_MINT, COLLATERAL_SYMBOL, PM_AMM_PROGRAM_ID, explorerTx } from "@/lib/config";
-import { readClient, type TickrMarket } from "@/lib/markets";
+import { readClient } from "@/lib/markets";
 import { quote, withSlippage, poolAt } from "@/lib/curve";
 import { tokenBalance } from "@/lib/positions";
-import { cents, ticker } from "@/lib/format";
+import { cents } from "@/lib/format";
+import Confetti from "./Confetti";
 
 type Side = "yes" | "no";
 type Holdings = { yes: number; no: number; traderYes: number };
 
+// Anything with a pm-AMM binary market behind it: a single trader market or
+// one leg of the weekly championship.
+export type Tradable = {
+  address: string;
+  trader: string;
+  yesPrice: number;
+  winner: "yes" | "no" | null;
+};
+
 const PRESETS = [5, 25, 100];
 
-export default function TradePanel({ market, onTraded }: { market: TickrMarket; onTraded?: () => void }) {
+export default function TradePanel({
+  market,
+  question,
+  yesLabel = "Back",
+  noLabel = "Fade",
+  onTraded,
+}: {
+  market: Tradable;
+  question: string;
+  yesLabel?: string;
+  noLabel?: string;
+  onTraded?: () => void;
+}) {
   const { connection } = useConnection();
   const wallet = useAnchorWallet();
   const { setVisible } = useWalletModal();
@@ -31,16 +53,16 @@ export default function TradePanel({ market, onTraded }: { market: TickrMarket; 
   const [amount, setAmount] = useState("25");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string; sig?: string } | null>(null);
+  const [burst, setBurst] = useState(0);
 
   const refresh = useCallback(async () => {
     const acc = await reader.fetchMarket(pda);
     setAccount(acc);
     if (!acc) return;
-    const trader = new PublicKey(market.trader);
     const [yes, no, traderYes] = await Promise.all([
       wallet ? tokenBalance(connection, wallet.publicKey, acc.yesMint) : 0,
       wallet ? tokenBalance(connection, wallet.publicKey, acc.noMint) : 0,
-      tokenBalance(connection, trader, acc.yesMint),
+      tokenBalance(connection, new PublicKey(market.trader), acc.yesMint),
     ]);
     setHeld({ yes, no, traderYes });
   }, [reader, pda, connection, wallet, market.trader]);
@@ -52,6 +74,7 @@ export default function TradePanel({ market, onTraded }: { market: TickrMarket; 
   const isTrader = wallet?.publicKey.toBase58() === market.trader;
   const open = account && !account.resolved && poolAt(account).secondsLeft > 0;
   const yesPrice = account ? poolAt(account).yesPrice : market.yesPrice;
+  const winner = account?.resolved ? (account.winningSide === 1 ? "yes" : "no") : market.winner;
 
   const raw = Math.floor((Number(amount) || 0) * 1e6);
   const dir: SwapDirection = side === "yes" ? "usdcToYes" : "usdcToNo";
@@ -70,13 +93,14 @@ export default function TradePanel({ market, onTraded }: { market: TickrMarket; 
     return PmAmmClient.fromProvider(provider, PM_AMM_PROGRAM_ID, COLLATERAL_MINT);
   }
 
-  async function act(label: string, fn: (c: PmAmmClient) => Promise<string>) {
+  async function act(label: string, fn: (c: PmAmmClient) => Promise<string>, celebrate = true) {
     if (!wallet) return setVisible(true);
     setBusy(true);
     setMsg(null);
     try {
       const sig = await fn(signer());
       setMsg({ ok: true, text: label, sig });
+      if (celebrate) setBurst((b) => b + 1);
       await refresh();
       onTraded?.();
     } catch (e) {
@@ -86,31 +110,47 @@ export default function TradePanel({ market, onTraded }: { market: TickrMarket; 
     }
   }
 
-  const buy = () =>
-    q && act(side === "yes" ? "Backed" : "Faded", (c) => c.send.swap(pda, dir, raw, withSlippage(q.out)));
+  const buy = () => {
+    if (!wallet) return setVisible(true);
+    if (!q) return;
+    const label = side === "yes" ? `${yesLabel}ed! +${(q.out / 1e6).toFixed(2)} YES` : `${noLabel}d! +${(q.out / 1e6).toFixed(2)} NO`;
+    act(label, (c) => c.send.swap(pda, dir, raw, withSlippage(q.out)));
+  };
 
   const sell = (s: Side) => {
     const units = Math.floor((s === "yes" ? held.yes : held.no) * 1e6);
     if (!account || units <= 0) return;
     const d: SwapDirection = s === "yes" ? "yesToUsdc" : "noToUsdc";
     const out = quote(account, d, units).out;
-    act("Sold", (c) => c.send.swap(pda, d, units, withSlippage(out)));
+    act("Cashed out", (c) => c.send.swap(pda, d, units, withSlippage(out)), false);
   };
 
-  const won = account?.resolved && ((market.winner === "yes" && held.yes > 0) || (market.winner === "no" && held.no > 0));
+  const won = winner && ((winner === "yes" && held.yes > 0) || (winner === "no" && held.no > 0));
 
   return (
-    <div className="space-y-5 rounded-xl border border-line bg-panel p-5">
-      <div className="flex items-center justify-between">
+    <div className="card relative space-y-5 p-5">
+      {burst > 0 && <Confetti key={burst} />}
+
+      <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-wider text-dim">Will {ticker(market.trader)} be in profit?</p>
-          <p className="num mt-1 text-3xl font-semibold">
-            {account?.resolved ? (market.winner === "yes" ? "Settled YES" : "Settled NO") : `${cents(yesPrice)} YES`}
+          <p className="pixel text-xs uppercase text-dim">{question}</p>
+          <p className="pixel mt-1 text-3xl">
+            {winner ? (
+              <span className={winner === "yes" ? "text-up glow-up" : "text-down"}>
+                {winner === "yes" ? "YES WON" : "NO WON"}
+              </span>
+            ) : (
+              <>
+                <span className="text-up">{cents(yesPrice)}</span>
+                <span className="text-dim"> / </span>
+                <span className="text-down">{cents(1 - yesPrice)}</span>
+              </>
+            )}
           </p>
         </div>
-        <div className="text-right text-xs text-dim">
-          <p>Trader&apos;s own stake</p>
-          <p className={`num mt-1 text-base ${held.traderYes > 0 ? "text-up" : "text-dim"}`}>
+        <div className="text-right">
+          <p className="pixel text-[11px] uppercase text-dim">Skin in game</p>
+          <p className={`num mt-1 text-sm ${held.traderYes > 0 ? "text-gold glow-gold" : "text-dim"}`}>
             {held.traderYes > 0 ? `${held.traderYes.toFixed(2)} YES` : "none yet"}
           </p>
         </div>
@@ -120,29 +160,32 @@ export default function TradePanel({ market, onTraded }: { market: TickrMarket; 
         <>
           <div className="grid grid-cols-2 gap-2">
             <SideButton active={side === "yes"} onClick={() => setSide("yes")} tone="up">
-              Back · {cents(yesPrice)}
+              ▲ {yesLabel} {cents(yesPrice)}
             </SideButton>
             <SideButton active={side === "no"} onClick={() => setSide("no")} tone="down">
-              Fade · {cents(1 - yesPrice)}
+              ▼ {noLabel} {cents(1 - yesPrice)}
             </SideButton>
           </div>
 
           <div>
-            <div className="flex items-center rounded-lg border border-line bg-bg px-3">
+            <div className="flex items-center rounded-xl border border-line bg-bg px-3 focus-within:border-violet">
               <input
                 value={amount}
                 onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))}
                 inputMode="decimal"
-                className="num h-11 w-full bg-transparent text-lg outline-none"
+                aria-label="Stake"
+                className="num h-12 w-full bg-transparent text-xl outline-none"
               />
-              <span className="text-sm text-dim">{COLLATERAL_SYMBOL}</span>
+              <span className="pixel text-sm text-dim">{COLLATERAL_SYMBOL}</span>
             </div>
             <div className="mt-2 flex gap-2">
               {PRESETS.map((p) => (
                 <button
                   key={p}
                   onClick={() => setAmount(String(p))}
-                  className="num rounded-md border border-line px-2 py-1 text-xs text-dim hover:text-fg"
+                  className={`pixel rounded-md border px-2.5 py-1 text-xs ${
+                    amount === String(p) ? "border-violet text-violet" : "border-line text-dim hover:text-fg"
+                  }`}
                 >
                   {p}
                 </button>
@@ -151,53 +194,59 @@ export default function TradePanel({ market, onTraded }: { market: TickrMarket; 
           </div>
 
           {q && (
-            <dl className="num space-y-1 text-sm">
-              <Row label="You get" value={`${(q.out / 1e6).toFixed(2)} ${side.toUpperCase()}`} />
-              <Row label="Avg price" value={cents(raw / q.out)} />
-              <Row label="Pays if right" value={`${(q.out / 1e6).toFixed(2)} ${COLLATERAL_SYMBOL}`} />
-              <Row label="Fee" value={`${(q.fee / 1e6).toFixed(2)} ${COLLATERAL_SYMBOL}`} />
-            </dl>
+            <div className="rounded-xl border border-line bg-bg/60 p-3">
+              <div className="flex items-baseline justify-between">
+                <span className="pixel text-xs uppercase text-dim">Win</span>
+                <span className="num text-2xl font-semibold text-gold glow-gold">
+                  {(q.out / 1e6).toFixed(2)} {COLLATERAL_SYMBOL}
+                </span>
+              </div>
+              <div className="num mt-1 flex justify-between text-xs text-dim">
+                <span>
+                  {(q.out / 1e6).toFixed(2)} {side.toUpperCase()} at {cents(raw / q.out)}
+                </span>
+                <span>{((q.out / raw - 1) * 100).toFixed(0)}% upside</span>
+              </div>
+            </div>
           )}
 
           <button
             onClick={buy}
             disabled={busy || (!!wallet && !q)}
-            className={`h-11 w-full rounded-lg font-semibold text-black disabled:opacity-40 ${side === "yes" ? "bg-up" : "bg-down"}`}
+            className={`btn h-12 w-full ${side === "yes" ? "bg-up" : "bg-down"}`}
           >
-            {!wallet ? "Connect wallet" : busy ? "Confirming…" : isTrader && side === "yes" ? "Back yourself" : side === "yes" ? "Back" : "Fade"}
+            {!wallet
+              ? "Connect to play"
+              : busy
+                ? "Confirming…"
+                : isTrader && side === "yes"
+                  ? "Back yourself"
+                  : side === "yes"
+                    ? yesLabel
+                    : noLabel}
           </button>
           {isTrader && (
-            <p className="text-xs text-dim">
-              This is your account. Backing yourself shows up publicly as your own stake.
-            </p>
+            <p className="text-xs text-gold">This is your account. Backing yourself shows publicly as skin in the game.</p>
           )}
         </>
       )}
 
       {wallet && (held.yes > 0 || held.no > 0) && (
         <div className="space-y-2 border-t border-line pt-4 text-sm">
-          <p className="text-xs uppercase tracking-wider text-dim">Your position</p>
-          {held.yes > 0 && (
-            <Position label="YES" amount={held.yes} onSell={open ? () => sell("yes") : undefined} busy={busy} />
-          )}
-          {held.no > 0 && (
-            <Position label="NO" amount={held.no} onSell={open ? () => sell("no") : undefined} busy={busy} />
-          )}
+          <p className="pixel text-[11px] uppercase text-dim">Your hand</p>
+          {held.yes > 0 && <Position label="YES" amount={held.yes} onSell={open ? () => sell("yes") : undefined} busy={busy} />}
+          {held.no > 0 && <Position label="NO" amount={held.no} onSell={open ? () => sell("no") : undefined} busy={busy} />}
           {won && (
-            <button
-              onClick={() => act("Claimed", (c) => c.send.claimWinnings(pda))}
-              disabled={busy}
-              className="h-10 w-full rounded-lg bg-up font-semibold text-black disabled:opacity-40"
-            >
-              Claim winnings
+            <button onClick={() => act("Winnings claimed", (c) => c.send.claimWinnings(pda))} disabled={busy} className="btn h-11 w-full bg-gold">
+              Claim loot
             </button>
           )}
         </div>
       )}
 
       {msg && (
-        <p className={`text-sm ${msg.ok ? "text-up" : "text-down"}`}>
-          {msg.text}
+        <p className={`pop text-sm ${msg.ok ? "text-up" : "text-down"}`}>
+          <span className="pixel">{msg.text}</span>
           {msg.sig && (
             <>
               {" · "}
@@ -213,23 +262,14 @@ export default function TradePanel({ market, onTraded }: { market: TickrMarket; 
 }
 
 function SideButton(props: { active: boolean; onClick: () => void; tone: "up" | "down"; children: React.ReactNode }) {
-  const on = props.tone === "up" ? "border-up bg-up/10 text-up" : "border-down bg-down/10 text-down";
+  const on = props.tone === "up" ? "border-up bg-up/15 text-up" : "border-down bg-down/15 text-down";
   return (
     <button
       onClick={props.onClick}
-      className={`num h-11 rounded-lg border text-sm font-medium ${props.active ? on : "border-line text-dim hover:text-fg"}`}
+      className={`pixel h-12 rounded-xl border-2 text-sm uppercase transition-colors ${props.active ? on : "border-line text-dim hover:text-fg"}`}
     >
       {props.children}
     </button>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex justify-between">
-      <dt className="text-dim">{label}</dt>
-      <dd>{value}</dd>
-    </div>
   );
 }
 
@@ -240,8 +280,8 @@ function Position(props: { label: string; amount: number; onSell?: () => void; b
         {props.amount.toFixed(2)} {props.label}
       </span>
       {props.onSell && (
-        <button onClick={props.onSell} disabled={props.busy} className="text-xs text-dim underline hover:text-fg">
-          sell
+        <button onClick={props.onSell} disabled={props.busy} className="pixel text-xs uppercase text-dim underline hover:text-fg">
+          cash out
         </button>
       )}
     </div>
