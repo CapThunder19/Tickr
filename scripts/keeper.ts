@@ -6,6 +6,7 @@ import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { CLUSTER, COLLATERAL_MINT, COLLATERAL_SYMBOL, explorerTx } from "../src/lib/config";
 import { getBoard, topTraders } from "../src/lib/phoenix";
 import { encodeMarketName, listMarkets } from "../src/lib/markets";
+import { LEAGUE_PREFIX, encodeLegName, listLeagues } from "../src/lib/league";
 import { KEY_PATH, keeperClient, loadKeypair } from "./lib/keeper-client";
 
 // The keeper opens one market per trader and settles it when it expires.
@@ -13,7 +14,8 @@ import { KEY_PATH, keeperClient, loadKeypair } from "./lib/keeper-client";
 //   pnpm keeper init                     create a devnet key and fund it
 //   pnpm keeper status                   balances and open markets
 //   pnpm keeper open [--count 5] [--hours 24] [--seed 25]
-//   pnpm keeper resolve                  settle every expired market
+//   pnpm keeper league [--size 8] [--days 7] [--seed 10]
+//   pnpm keeper resolve                  settle every expired market and league
 //   pnpm keeper run [--every 10]         resolve + top up open markets, forever
 
 const RECEIPTS = path.resolve("data/receipts.jsonl");
@@ -133,14 +135,16 @@ type Receipt = {
 async function resolve() {
   const client = keeperClient();
   const nowSecs = Date.now() / 1000;
+  fs.mkdirSync(path.dirname(RECEIPTS), { recursive: true });
+  await resolveLeagues();
+
   const due = (await listMarkets()).filter((m) => !m.resolved && m.endTs <= nowSecs);
   if (due.length === 0) {
-    console.log("Nothing to resolve.");
+    console.log("No single markets to resolve.");
     return;
   }
 
   const board = await getBoard();
-  fs.mkdirSync(path.dirname(RECEIPTS), { recursive: true });
 
   for (const m of due) {
     // Wait for a Phoenix snapshot taken after the market closed, otherwise we
@@ -179,6 +183,80 @@ async function resolve() {
   }
 }
 
+async function league() {
+  const size = flag("size", 8);
+  const days = flag("days", 7);
+  const seed = flag("seed", 10);
+
+  const live = (await listLeagues()).find((l) => !l.resolved && l.endTs > Date.now() / 1000);
+  if (live) {
+    console.log(`A league is already running until ${new Date(live.endTs * 1000).toISOString()}`);
+    return;
+  }
+
+  const players = await topTraders("week", size);
+  const week = new Date().toISOString().slice(0, 10);
+  const client = keeperClient();
+
+  console.log(`Opening "${LEAGUE_PREFIX} ${week}" with ${players.length} players`);
+  const res = await client.flows.createGroup(
+    {
+      name: `${LEAGUE_PREFIX} ${week}`,
+      legNames: players.map((p) => encodeLegName(p.pubkey, p.pnl.lifetime)),
+      durationSecs: Math.round(days * 86_400),
+      budgetPerLegUsdc: seed,
+    },
+    (label) => console.log(`  ${label}`),
+  );
+  console.log(`League ${res.groupPda}`);
+}
+
+async function resolveLeagues() {
+  const nowSecs = Date.now() / 1000;
+  const due = (await listLeagues()).filter((l) => !l.resolved && l.endTs <= nowSecs);
+  if (due.length === 0) return;
+
+  const board = await getBoard();
+  const client = keeperClient();
+
+  for (const l of due) {
+    if (board.anchorTime < l.endTs) {
+      console.log(`${l.name}: waiting for a Phoenix snapshot after close`);
+      continue;
+    }
+    // Biggest PnL gain over the week wins. A trader missing from the board
+    // scores -Infinity rather than blocking the whole league.
+    const scored = l.legs.map((leg) => {
+      const now = board.byKey.get(leg.trader)?.pnl.lifetime;
+      return { leg, gain: now === undefined ? -Infinity : now - leg.openPnl };
+    });
+    const best = scored.reduce((a, b) => (b.gain > a.gain ? b : a));
+
+    const legMarkets = Array.from({ length: Math.max(...l.legs.map((x) => x.index)) + 1 }, (_, i) => {
+      const leg = l.legs.find((x) => x.index === i);
+      return leg ? new PublicKey(leg.address) : null;
+    });
+    await client.flows.resolveGroup({
+      group: new PublicKey(l.address),
+      legMarkets,
+      winningLeg: best.leg.index,
+    });
+
+    fs.appendFileSync(
+      RECEIPTS,
+      JSON.stringify({
+        league: l.address,
+        name: l.name,
+        winner: best.leg.trader,
+        gains: Object.fromEntries(scored.map((s) => [s.leg.trader, s.gain])),
+        phoenixAnchorTime: board.anchorTime,
+        resolvedAt: new Date().toISOString(),
+      }) + "\n",
+    );
+    console.log(`${l.name}: ${best.leg.trader} wins (+${best.gain.toFixed(2)})`);
+  }
+}
+
 async function run() {
   const minutes = flag("every", 10);
   const count = flag("count", 5);
@@ -187,6 +265,7 @@ async function run() {
       await resolve();
       const open_ = (await listMarkets()).filter((m) => !m.resolved).length;
       if (open_ < count) await open();
+      if (!(await listLeagues()).some((l) => !l.resolved)) await league();
     } catch (e) {
       console.error(new Date().toISOString(), e);
     }
@@ -194,7 +273,7 @@ async function run() {
   }
 }
 
-const commands: Record<string, () => Promise<void>> = { init, status, open, resolve, run };
+const commands: Record<string, () => Promise<void>> = { init, status, open, league, resolve, run };
 const cmd = process.argv[2] ?? "status";
 
 if (!commands[cmd]) {
