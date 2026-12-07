@@ -109,7 +109,7 @@ export async function pnlHistory(pubkey: string, days = 30): Promise<PnlPoint[]>
   const end = Date.now();
   const start = end - days * 86_400_000;
   const url = `${PHOENIX_API}/v1/users/${pubkey}/pnl?resolution=1d&startTime=${start}&endTime=${end}`;
-  const res = await fetch(url, { next: { revalidate: 300 } });
+  const res = await fetch(url, { cache: "no-store" });
   if (!res.ok) return [];
   const rows = (await res.json()) as {
     timestamp: number;
