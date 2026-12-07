@@ -1,10 +1,10 @@
 import Link from "next/link";
 
-export const metadata = { title: "How it works — Tickr" };
+export const metadata = { title: "How to play — Tickr" };
 
 const steps = [
   {
-    title: "A market opens on a real trader",
+    title: "A round opens on a real trader",
     body: "Every day the keeper picks traders from the Phoenix leaderboard and opens one market each: will this trader be in profit when the market closes? The trader's lifetime PnL at that moment is written into the market's name on chain, so the starting line can't be moved later.",
   },
   {
@@ -16,7 +16,7 @@ const steps = [
     body: "A trader who backs themselves holds YES from their own Phoenix wallet. That stake is read straight from the chain and shown on their page. It can't be faked with a screenshot.",
   },
   {
-    title: "It settles from Phoenix data",
+    title: "The final whistle: settled from Phoenix",
     body: "When the market closes the keeper waits for a Phoenix snapshot taken after the close, compares PnL to the opening figure and settles YES or NO. Each settlement is logged with both numbers and the transaction, so anyone can re-check it.",
   },
 ];
@@ -44,21 +44,22 @@ export default function HowItWorks() {
   return (
     <div className="mx-auto max-w-3xl space-y-14">
       <section className="space-y-4">
-        <h1 className="text-4xl font-semibold tracking-tight">How it works</h1>
+        <p className="pixel text-sm uppercase tracking-widest text-violet">Rulebook</p>
+        <h1 className="pixel text-5xl">How to play</h1>
         <p className="text-lg text-dim">
-          Tickr turns Phoenix traders into markets. Each one asks a single question with a clear,
-          checkable answer.
+          Tickr turns Phoenix traders into players. Every round asks one question with a clear,
+          checkable answer: will this player finish green?
         </p>
       </section>
 
       <ol className="space-y-6">
         {steps.map((s, i) => (
-          <li key={s.title} className="flex gap-5 rounded-xl border border-line bg-panel p-5">
-            <span className="num grid h-8 w-8 shrink-0 place-items-center rounded-full border border-up/50 text-sm text-up">
+          <li key={s.title} className="card flex gap-5 p-5">
+            <span className="pixel grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-up/15 text-lg text-up">
               {i + 1}
             </span>
             <div>
-              <h2 className="font-semibold">{s.title}</h2>
+              <h2 className="pixel text-lg">{s.title}</h2>
               <p className="mt-1 text-sm leading-relaxed text-dim">{s.body}</p>
             </div>
           </li>
@@ -66,8 +67,8 @@ export default function HowItWorks() {
       </ol>
 
       <section className="space-y-4">
-        <h2 className="text-xl font-semibold">Questions</h2>
-        <dl className="divide-y divide-line rounded-xl border border-line bg-panel">
+        <h2 className="pixel text-3xl">FAQ</h2>
+        <dl className="card divide-y divide-line">
           {faq.map((f) => (
             <div key={f.q} className="p-5">
               <dt className="font-medium">{f.q}</dt>
@@ -77,8 +78,8 @@ export default function HowItWorks() {
         </dl>
       </section>
 
-      <Link href="/" className="inline-block rounded-lg bg-up px-5 py-2.5 font-semibold text-black">
-        Go to the league
+      <Link href="/" className="btn h-12 bg-up px-6">
+        Enter the arena
       </Link>
     </div>
   );
