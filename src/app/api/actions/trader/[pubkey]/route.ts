@@ -14,6 +14,7 @@ import {
 } from "@solana/actions";
 import { CLUSTER, COLLATERAL_SYMBOL, RPC_URL } from "@/lib/config";
 import { listMarkets, readClient } from "@/lib/markets";
+import { CU } from "@pm-amm/sdk";
 import { quote, withSlippage } from "@/lib/curve";
 import { cents, ticker } from "@/lib/format";
 
@@ -108,7 +109,7 @@ export async function POST(req: Request, ctx: Ctx) {
     });
 
     const tx = new Transaction().add(
-      ComputeBudgetProgram.setComputeUnitLimit({ units: 400_000 }),
+      ComputeBudgetProgram.setComputeUnitLimit({ units: CU.HEAVY }),
       ...ataIxs,
       swapIx,
     );
